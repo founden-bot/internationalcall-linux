@@ -2,7 +2,7 @@
 """Sends the Linux app to the Snap Store and keeps its store page. Run with the macaroon library the store's sign-in uses:
 
   uv run --with pymacaroons python linux/ship.py upload <file.snap> [<file.snap> ...]   # each file goes to the stable channel
-  uv run --with pymacaroons python linux/ship.py page <picture.png> ...                  # texts from snapcraft.yaml + pictures
+  uv run --with pymacaroons python linux/ship.py page [<picture.png> ...]                # texts from snapcraft.yaml + every picture (none named: store/pictures)
   uv run --with pymacaroons python linux/ship.py status                                  # channels, revisions, weekly users
   uv run --with pymacaroons python linux/ship.py register <name>                         # a snap name for our account
 
@@ -96,6 +96,11 @@ def listing():
 
 
 def page(pictures):
+    """Sends the words and ALL the pictures: the store drops every screenshot that is not in this call (24 Dec 2026: a run
+    that named none took the four off the page), so with none named it sends linux/store/pictures."""
+    pictures = pictures or sorted((HERE / "store/pictures").glob("*.png"))
+    if not pictures:
+        sys.exit("no pictures in store/pictures: sending the page now would take the screenshots off it")
     auth = sign_in()
     sid = snap_id(auth)
     code, got = call(f"{STORE}/dev/api/snaps/{sid}/metadata", listing(), auth, "PUT")

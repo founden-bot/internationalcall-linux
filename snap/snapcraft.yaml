@@ -35,6 +35,8 @@ description: |
 
   Turn the microphone on once: Settings, Apps, International Call, "Record audio". Or in a terminal: `sudo snap connect international-call:audio-record`
 
+  Step by step for Ubuntu, Debian, Fedora, Arch and Mint: [calling phones from Linux](https://internationalcall.co/skype-alternative/linux).
+
   Use any headset, or the microphone and speakers of your computer. Your credit is in your account, so it also works on the web and on your phone.
 
   International Call works from any country outside the United States. It makes outgoing calls only and cannot call emergency numbers (911, 112, 999). Operated by O-mega Enterprise, Inc.
