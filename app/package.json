@@ -1,0 +1,9 @@
+{
+  "name": "international-call",
+  "productName": "International Call",
+  "version": "1.0.0",
+  "description": "Call landlines and mobiles in more than 200 countries from your computer",
+  "homepage": "https://internationalcall.co",
+  "main": "main.js",
+  "private": true
+}

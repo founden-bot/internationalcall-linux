@@ -1,0 +1,89 @@
+name: international-call
+title: International Call
+version: "1.0.0"
+summary: Call landlines and mobiles in 200+ countries, from your computer
+description: |
+  Call any landline or mobile in more than 200 countries from your computer, and pay by the minute.
+
+  Type the number, see the price per minute and click Call. The person or office you call picks up their usual phone. They need no app and no internet.
+
+  **Who people call**
+
+  - Family and friends, on their landline or mobile
+  - Banks, tax offices, pension offices, embassies and airlines back home: [their numbers for callers abroad](https://internationalcall.co/call/from-abroad)
+  - [US and Canadian toll-free numbers](https://internationalcall.co/call/toll-free-from-abroad) (1-800, 888, 877, 866), which most phones abroad cannot reach
+
+  **What it costs**
+
+  - Landlines in the United States, Canada, the United Kingdom, Mexico, Italy and Portugal: $0.03 a minute
+  - Landlines in France, Spain and the Netherlands: $0.04 a minute. In Germany: $0.05
+  - Every number shows its own price before you call, and a call nobody answers costs nothing: [all prices](https://internationalcall.co/pricing)
+  - Calling credit is prepaid, from $5, and never expires. There is no subscription and no connection fee
+
+  **Made for the computer**
+
+  - Click a phone number on a website or in an email and it opens in the dialer
+  - A keypad for phone menus during the call
+  - On hold with an office? It rings you when a person answers
+  - Translate the call: you each hear the other in your own language, live. Whoever answers is told first, and nothing is recorded. It adds $0.03 a minute while it is on
+
+  Skype closed in May 2025 and took Skype Credit with it. If you called landlines and mobiles with it, this does that job: [how the two compare](https://internationalcall.co/skype-alternative).
+
+  Use any headset, or the microphone and speakers of your computer. Your credit is in your account, so it also works on the web and on your phone.
+
+  International Call works from any country outside the United States. It makes outgoing calls only and cannot call emergency numbers (911, 112, 999). Operated by O-mega Enterprise, Inc.
+license: Proprietary
+website: https://internationalcall.co
+contact: hello@internationalcall.co
+icon: snap/gui/international-call.png
+base: core24
+grade: stable
+confinement: strict
+compression: xz
+
+platforms:
+  amd64:
+  arm64:
+
+apps:
+  international-call:
+    command: app/international-call --no-sandbox
+    extensions: [gnome]
+    environment:
+      # The microphone and the speakers: the sound server's socket sits beside the snap's own runtime folder.
+      PULSE_SERVER: unix:$XDG_RUNTIME_DIR/../pulse/native
+    plugs:
+      - audio-playback
+      - audio-record
+      - browser-support
+      - network
+      - pulseaudio
+      - screen-inhibit-control
+
+parts:
+  app:
+    plugin: dump
+    source: app
+    organize:
+      "*": app/resources/app/
+    stage-packages:
+      - libnspr4
+      - libnss3
+
+  electron:
+    plugin: nil
+    source: ci
+    build-packages: [ca-certificates, curl, unzip]
+    override-build: |
+      version=$(cat "$CRAFT_PART_SRC/electron-version")
+      case "$CRAFT_ARCH_BUILD_FOR" in amd64) arch=x64 ;; *) arch="$CRAFT_ARCH_BUILD_FOR" ;; esac
+      file="electron-v$version-linux-$arch.zip"
+      base="https://github.com/electron/electron/releases/download/v$version"
+      curl -fsSL -O "$base/$file" -O "$base/SHASUMS256.txt"
+      grep " \*$file\$" SHASUMS256.txt | sha256sum -c -
+      mkdir -p "$CRAFT_PART_INSTALL/app"
+      unzip -q "$file" -d "$CRAFT_PART_INSTALL/app"
+      cd "$CRAFT_PART_INSTALL/app"
+      mv electron international-call
+      rm -f resources/default_app.asar chrome-sandbox
+      chmod -R go+rX .

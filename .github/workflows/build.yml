@@ -1,0 +1,30 @@
+name: build
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  snap:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-24.04 }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: snap
+        uses: snapcore/action-build@v1
+      - name: Open it on a real Ubuntu
+        if: matrix.arch == 'amd64'
+        run: bash ci/check.sh
+      - name: Publish the build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="build-${{ github.run_number }}"
+          gh release create "$tag" --title "$tag" --notes "Built from ${{ github.sha }}" 2>/dev/null || true
+          [ -d out ] && zip -qr "check-${{ matrix.arch }}.zip" out && gh release upload "$tag" "check-${{ matrix.arch }}.zip" --clobber
+          gh release upload "$tag" ./*.snap --clobber
