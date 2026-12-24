@@ -57,7 +57,6 @@ apps:
       - audio-record
       - browser-support
       - network
-      - pulseaudio
       - screen-inhibit-control
 
 parts:

@@ -1,7 +1,8 @@
 // International Call for Linux: internationalcall.co in a window of its own, so the app always runs the same calling the
 // site runs. What is native here: phone links from any other program open in the dialer, the computer stays awake while
 // a call is on, closing the window during a call asks first, and other websites open in your own browser.
-const { app, BrowserWindow, dialog, powerSaveBlocker, session, shell } = require("electron");
+const { app, BrowserWindow, clipboard, dialog, powerSaveBlocker, session, shell } = require("electron");
+const { execFile } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 
@@ -37,6 +38,34 @@ function openOutside(url) {
   if (/^(https?|mailto):/i.test(url)) shell.openExternal(url).catch(() => {});
 }
 
+/**
+ * Ubuntu keeps the microphone off for an app from its store until the person switches it on once (or the store grants it
+ * to the app). Without it the other side hears nothing, so we ask before the first call and show the one step it takes.
+ */
+const MIC_COMMAND = "sudo snap connect international-call:audio-record";
+const microphoneOn = () => new Promise((done) => {
+  if (!process.env.SNAP) return done(true);
+  execFile("snapctl", ["is-connected", "audio-record"], (error) => done(!error || typeof error.code !== "number"));
+});
+let asking = null;
+function askForMicrophone() {
+  asking ??= (async () => {
+    let copied = false;
+    while (win && !(await microphoneOn())) {
+      const { response } = await dialog.showMessageBox(win, {
+        type: "info", title: "International Call", noLink: true,
+        buttons: ["It is on now", copied ? "Command copied" : "Copy the command", "Later"], defaultId: 0, cancelId: 2,
+        message: "Turn on the microphone",
+        detail: `Ubuntu keeps it off for a new app, so the person you call would not hear you.\n\nOpen Settings, then Apps, then International Call, and switch on "Record audio".\n\nOr paste this in a terminal:\n${MIC_COMMAND}`,
+      });
+      if (response === 2) break;
+      if (response === 1) { clipboard.writeText(MIC_COMMAND); copied = true; }
+    }
+    return microphoneOn();
+  })().finally(() => { asking = null; });
+  return asking;
+}
+
 /** Links that leave the site open in the person's own browser; a payment's or a bank's own window stays with the app. */
 function guard(contents) {
   contents.setWindowOpenHandler(({ url }) => {
@@ -68,7 +97,7 @@ function createWindow() {
     webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false, backgroundThrottling: false },
   });
   const { webContents } = win;
-  win.once("ready-to-show", () => win?.show());
+  win.once("ready-to-show", () => { win?.show(); if (!CHECK) askForMicrophone(); });
   win.on("closed", () => { win = null; });
   webContents.on("audio-state-changed", ({ audible }) => stayAwake(audible));
   webContents.on("will-prevent-unload", (event) => {
@@ -117,8 +146,10 @@ else {
     // The page sees an ordinary browser of this version, with the app's own name behind it.
     s.setUserAgent(`Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${process.versions.chrome.split(".")[0]}.0.0.0 Safari/537.36 InternationalCallLinux/${app.getVersion()}`);
     const allowed = new Set(["media", "notifications", "clipboard-sanitized-write", "speaker-selection", "fullscreen"]);
-    s.setPermissionRequestHandler((contents, permission, done, details) =>
-      done(allowed.has(permission) && isOurs(details.requestingUrl || contents.getURL()) && !(details.mediaTypes || []).includes("video")));
+    s.setPermissionRequestHandler(async (contents, permission, done, details) => {
+      const fits = allowed.has(permission) && isOurs(details.requestingUrl || contents.getURL()) && !(details.mediaTypes || []).includes("video");
+      done(fits && (permission !== "media" || CHECK ? fits : await askForMicrophone()));
+    });
     s.setPermissionCheckHandler((_contents, permission, origin) => allowed.has(permission) && isOurs(origin));
     createWindow();
   });
