@@ -39,7 +39,7 @@ function openOutside(url) {
 }
 
 /**
- * Ubuntu keeps the microphone off for an app from its store until the person switches it on once (or the store grants it
+ * Ubuntu and other systems with snaps keep the microphone off for an app from the store until the person switches it on once (or the store grants it
  * to the app). Without it the other side hears nothing, so we ask before the first call and show the one step it takes.
  */
 const MIC_COMMAND = "sudo snap connect international-call:audio-record";
@@ -56,7 +56,7 @@ function askForMicrophone() {
         type: "info", title: "International Call", noLink: true,
         buttons: ["It is on now", copied ? "Command copied" : "Copy the command", "Later"], defaultId: 0, cancelId: 2,
         message: "Turn on the microphone",
-        detail: `Ubuntu keeps it off for a new app, so the person you call would not hear you.\n\nOpen Settings, then Apps, then International Call, and switch on "Record audio".\n\nOr paste this in a terminal:\n${MIC_COMMAND}`,
+        detail: `Your computer keeps it off for a new app, so the person you call would not hear you.\n\nOpen Settings, then Apps, then International Call, and switch on "Record audio".\n\nOr paste this in a terminal:\n${MIC_COMMAND}`,
       });
       if (response === 2) break;
       if (response === 1) { clipboard.writeText(MIC_COMMAND); copied = true; }

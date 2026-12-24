@@ -13,7 +13,9 @@ Xvfb :99 -screen 0 1280x960x24 >/dev/null 2>&1 & screen=$!
 export DISPLAY=:99
 systemctl --user start pulseaudio 2>/dev/null || pulseaudio --start --exit-idle-time=-1
 pactl load-module module-null-sink sink_name=tone sink_properties=device.description=Tone
-pactl set-default-source tone.monitor; pactl set-default-sink tone
+# Chromium passes over a speaker's own monitor, so the tone reaches it through a microphone of its own.
+pactl load-module module-remap-source master=tone.monitor source_name=mic source_properties=device.description=Mic
+pactl set-default-source mic; pactl set-default-sink tone; pactl list short sources > out/sources.txt
 python3 - <<'PY'
 import math, struct, wave
 w = wave.open("/tmp/tone.wav", "wb"); w.setparams((1, 2, 48000, 0, "NONE", "")); w.writeframes(b"".join(struct.pack("<h", int(12000 * math.sin(2 * math.pi * 440 * i / 48000))) for i in range(48000 * 280))); w.close()
