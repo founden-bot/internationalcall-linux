@@ -1,10 +1,12 @@
 #!/bin/bash
-# Installs the snap that was just built on a real Ubuntu and opens it with a sound server whose microphone plays a tone.
+# Installs the snap on a real Ubuntu and opens it with a sound server whose microphone plays a tone.
 # Writes to out/: mic-off.png (what a person sees before the microphone is on), then for a plain start and for a clicked
 # phone link the window (png) and what the page says (json: address, title, number, microphone, how loud it heard the tone).
 set -uxo pipefail
-snap_file=$(ls ./*.snap | head -1); mkdir -p out
-sudo snap install --dangerous "./$snap_file"
+mkdir -p out
+# With FROM_STORE set it is the version people get from the Snap Store, not the one just built.
+if [ -n "${FROM_STORE:-}" ]; then sudo snap install international-call; else sudo snap install --dangerous "$(ls ./*.snap | head -1)"; fi
+snap list international-call | tee out/version.txt
 sudo apt-get update -qq; sudo apt-get install -y -qq pulseaudio pulseaudio-utils xvfb dbus-user-session desktop-file-utils imagemagick >/dev/null
 # A snap starts in a login session only: the runner gets one of its own.
 sudo loginctl enable-linger "$(id -un)"; sleep 4

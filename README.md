@@ -12,6 +12,9 @@ sudo snap install international-call
   during a call, closing the window during a call asks first, and other websites open in your own browser.
 - **Build:** `.github/workflows/build.yml` builds the snap for amd64 and arm64 on every push, installs it on Ubuntu, opens
   it with a microphone that plays a tone (`ci/check.sh`) and publishes both as a release.
+- **Check the store's version:** `store.yml`, run by hand, installs the app from the Snap Store on a fresh Ubuntu and opens it the same way.
 - **Electron:** the version in `ci/electron-version`, downloaded from Electron's own release and checked against its sums.
 
 Prices, supported countries and help: <https://internationalcall.co>. Questions: hello@internationalcall.co.
+
+The code is under the MIT licence; the names and the logo are not part of it.

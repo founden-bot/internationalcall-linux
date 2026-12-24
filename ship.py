@@ -92,7 +92,7 @@ def listing():
     y = (HERE / "snap/snapcraft.yaml").read_text()
     one = lambda k: re.search(rf"^{k}: *(.+)$", y, re.M).group(1).strip().strip('"')
     text = re.search(r"^description: \|\n((?:  .*\n|\n)+)", y, re.M).group(1)
-    return {"title": one("title"), "summary": one("summary"), "description": "\n".join(l[2:] for l in text.split("\n")).strip(), "license": one("license"), "website": one("website"), "contact": "mailto:" + one("contact"), "categories": ["social", "utilities"]}
+    return {"title": one("title"), "summary": one("summary"), "description": "\n".join(l[2:] for l in text.split("\n")).strip(), "license": one("license"), "website": one("website"), "contact": "mailto:" + one("contact"), "categories": ["social", "utilities"], "private": False, "unlisted": False}
 
 
 def page(pictures):

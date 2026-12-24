@@ -1,6 +1,7 @@
 name: build
 on:
   push:
+    paths: [app/**, snap/**, ci/electron-version]
   workflow_dispatch:
 permissions:
   contents: write
